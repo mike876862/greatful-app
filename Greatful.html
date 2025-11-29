@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>心靈轉運站 | Mindful Shift</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            min-height: 100vh;
+            color: #4a5568;
+            /* 防止 iOS 回彈效果影響體驗 */
+            overscroll-behavior: none; 
+        }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        /* 讓輸入框被選中時的外框更柔和 */
+        input:focus, textarea:focus { outline: none; box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2); }
+    </style>
+</head>
+
+<body class="flex justify-center items-start pt-4 pb-0 px-0 sm:px-4 sm:pb-10 h-[100dvh]"
+      x-data="appData()"
+      x-init="initApp()">
+
+    <div class="w-full sm:max-w-md bg-white/95 backdrop-blur-xl sm:rounded-3xl shadow-2xl overflow-hidden h-full flex flex-col border-x border-white/50 relative">
+        
+        <header class="p-5 flex justify-between items-center bg-white/80 sticky top-0 z-20 backdrop-blur-md border-b border-gray-100">
+            <div>
+                <h1 class="text-xl font-bold text-gray-800 tracking-wide">Mindful Shift</h1>
+                <p class="text-xs text-indigo-500 font-medium" x-text="currentDateDisplay"></p>
+            </div>
+            <button @click="toggleMusic()" class="p-2 rounded-full shadow-sm transition-all duration-300 active:scale-95" :class="isPlaying ? 'bg-indigo-100 text-indigo-500' : 'bg-gray-100 text-gray-400'">
+                <i :data-lucide="isPlaying ? 'music' : 'volume-x'" class="w-5 h-5"></i>
+            </button>
+            <audio x-ref="bgMusic" loop>
+                <source src="https://cdn.pixabay.com/download/audio/2022/05/27/audio_1808fbf07a.mp3" type="audio/mpeg">
+            </audio>
+        </header>
+
+        <main class="flex-1 overflow-y-auto no-scrollbar bg-gray-50/50 relative">
+            
+            <div x-show="currentTab === 'home'" x-transition.opacity.duration.300ms class="p-5 pb-24">
+                
+                <div class="mb-6 bg-white rounded-2xl p-5 shadow-sm border border-indigo-50">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-lg font-bold text-gray-700 flex items-center gap-2">
+                            <i data-lucide="check-circle-2" class="w-5 h-5 text-indigo-500"></i>
+                            每日修練
+                        </h2>
+                        <button @click="showAddHabit = !showAddHabit" class="text-xs bg-indigo-50 px-3 py-1.5 rounded-full text-indigo-600 hover:bg-indigo-100 transition font-medium">
+                            <i data-lucide="plus" class="w-3 h-3 inline"></i> 自訂
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <template x-for="habit in habitConfig" :key="habit">
+                            <button @click="toggleHabit(habit)" 
+                                    class="relative p-3 rounded-xl text-left transition-all duration-300 border active:scale-95"
+                                    :class="isHabitDone(habit) ? 'bg-indigo-500 text-white border-indigo-500 shadow-md' : 'bg-gray-50 text-gray-500 border-transparent hover:bg-white'">
+                                <div class="flex justify-between items-center">
+                                    <span class="text-sm font-medium truncate pr-2" x-text="habit"></span>
+                                    <i x-show="isHabitDone(habit)" data-lucide="check" class="w-4 h-4 flex-shrink-0"></i>
+                                </div>
+                            </button>
+                        </template>
+                    </div>
+
+                    <div x-show="showAddHabit" class="mt-4 flex gap-2">
+                        <input x-model="newHabitName" type="text" placeholder="新修練項目..." class="flex-1 px-4 py-2 rounded-xl bg-gray-50 text-sm border border-gray-100">
+                        <button @click="addHabitConfig()" class="bg-indigo-600 text-white px-4 rounded-xl shadow-md text-sm font-medium">新增</button>
+                    </div>
+                </div>
+
+                <h2 class="text-lg font-bold text-gray-700 mb-3 px-1">心靈轉運</h2>
+                <div class="grid grid-cols-1 gap-3">
+                    <template x-for="module in modules" :key="module.id">
+                        <button @click="openModule(module)" 
+                                class="flex items-center p-4 bg-white rounded-2xl shadow-sm border border-transparent hover:border-indigo-100 transition-all duration-300 active:scale-[0.98]">
+                            <div class="p-3 rounded-xl mr-4" :class="module.colorBg">
+                                <i :data-lucide="module.icon" :class="module.colorText"></i>
+                            </div>
+                            <div class="text-left flex-1">
+                                <h3 class="font-bold text-gray-700" x-text="module.title"></h3>
+                                <p class="text-xs text-gray-400 mt-0.5" x-text="module.subtitle"></p>
+                            </div>
+                            <i data-lucide="chevron-right" class="w-5 h-5 text-gray-300"></i>
+                        </button>
+                    </template>
+                </div>
+            </div>
+
+            <div x-show="currentTab === 'detail'" class="min-h-full flex flex-col p-5 pb-32">
+                <button @click="currentTab = 'home'" class="mb-4 text-gray-500 hover:text-gray-800 flex items-center gap-1 text-sm font-medium w-fit">
+                    <i data-lucide="chevron-left" class="w-4 h-4"></i> 返回列表
+                </button>
+
+                <div class="mb-6">
+                    <div class="flex items-center gap-3 mb-3">
+                        <div class="p-2 rounded-lg" :class="activeModule.colorBg">
+                            <i :data-lucide="activeModule.icon" class="w-6 h-6" :class="activeModule.colorText"></i>
+                        </div>
+                        <h2 class="text-2xl font-bold text-gray-800" x-text="activeModule.title"></h2>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl border-l-4 border-indigo-300 shadow-sm">
+                        <p class="text-gray-600 text-sm italic leading-relaxed">
+                            <span class="text-indigo-400 font-bold mr-1">💡</span>
+                            <span x-text="activeModule.prompt"></span>
+                        </p>
+                    </div>
+                </div>
+
+                <template x-if="activeModule.id === 'mind'">
+                    <div class="space-y-4">
+                        <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100">
+                            <label class="text-xs font-bold text-gray-400 mb-2 block uppercase">身 (行為)</label>
+                            <textarea x-model="tempInput.body" class="w-full bg-transparent text-gray-700 resize-none h-20 placeholder-gray-300 text-sm" placeholder="紀錄你的行為..."></textarea>
+                        </div>
+                        <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100">
+                            <label class="text-xs font-bold text-gray-400 mb-2 block uppercase">語 (語言)</label>
+                            <textarea x-model="tempInput.speech" class="w-full bg-transparent text-gray-700 resize-none h-20 placeholder-gray-300 text-sm" placeholder="紀錄你的言語..."></textarea>
+                        </div>
+                        <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100">
+                            <label class="text-xs font-bold text-gray-400 mb-2 block uppercase">意 (意念)</label>
+                            <textarea x-model="tempInput.mind" class="w-full bg-transparent text-gray-700 resize-none h-20 placeholder-gray-300 text-sm" placeholder="紀錄你的念頭..."></textarea>
+                        </div>
+                    </div>
+                </template>
+
+                <template x-if="activeModule.id === 'meal'">
+                    <div class="space-y-4">
+                        <div class="bg-white p-4 rounded-xl shadow-sm border border-emerald-100">
+                            <label class="flex items-center gap-2 text-sm font-bold text-emerald-600 mb-2">
+                                <i data-lucide="coffee" class="w-4 h-4"></i> 早餐感恩
+                            </label>
+                            <input x-model="tempInput.breakfast" type="text" class="w-full bg-gray-50 rounded-lg p-3 text-sm" placeholder="感謝早餐的...">
+                        </div>
+                        <div class="bg-white p-4 rounded-xl shadow-sm border border-emerald-100">
+                            <label class="flex items-center gap-2 text-sm font-bold text-emerald-600 mb-2">
+                                <i data-lucide="sun" class="w-4 h-4"></i> 午餐感恩
+                            </label>
+                            <input x-model="tempInput.lunch" type="text" class="w-full bg-gray-50 rounded-lg p-3 text-sm" placeholder="感謝午餐的...">
+                        </div>
+                        <div class="bg-white p-4 rounded-xl shadow-sm border border-emerald-100">
+                            <label class="flex items-center gap-2 text-sm font-bold text-emerald-600 mb-2">
+                                <i data-lucide="moon" class="w-4 h-4"></i> 晚餐感恩
+                            </label>
+                            <input x-model="tempInput.dinner" type="text" class="w-full bg-gray-50 rounded-lg p-3 text-sm" placeholder="感謝晚餐的...">
+                        </div>
+                    </div>
+                </template>
+
+                <template x-if="activeModule.id === 'energy'">
+                    <div class="space-y-3">
+                        <template x-for="(g, index) in tempInput.gratitudes">
+                            <div class="bg-white p-3 rounded-xl shadow-sm border border-yellow-100 flex items-center gap-3">
+                                <span class="w-6 h-6 rounded-full bg-yellow-100 text-yellow-600 flex items-center justify-center text-xs font-bold flex-shrink-0" x-text="index + 1"></span>
+                                <input x-model="tempInput.gratitudes[index]" type="text" class="w-full bg-transparent text-sm placeholder-gray-300" placeholder="我感恩...">
+                            </div>
+                        </template>
+                    </div>
+                </template>
+
+                <template x-if="!['mind', 'meal', 'energy'].includes(activeModule.id)">
+                    <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-100 h-64">
+                        <textarea x-model="tempInput.general" class="w-full h-full bg-transparent text-gray-700 resize-none placeholder-gray-300 leading-relaxed" placeholder="寫下當下的感受..."></textarea>
+                    </div>
+                </template>
+
+                <button @click="saveEntry()" class="w-full mt-8 bg-gray-800 text-white py-4 rounded-2xl font-bold shadow-lg shadow-gray-200 hover:bg-gray-700 active:scale-95 transition-all flex items-center justify-center gap-2">
+                    <i data-lucide="save" class="w-4 h-4"></i>
+                    寫入今日紀錄
+                </button>
+            </div>
+
+            <div x-show="currentTab === 'history'" x-transition.opacity.duration.300ms class="p-5 pb-24">
+                <h2 class="text-lg font-bold text-gray-700 mb-6 px-1">修練日誌</h2>
+                
+                <div class="space-y-6">
+                    <template x-for="dayRecord in groupedHistory" :key="dayRecord.date">
+                        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                            <div class="bg-gray-50/80 px-5 py-3 border-b border-gray-100 flex justify-between items-center backdrop-blur-sm">
+                                <span class="font-bold text-gray-700" x-text="dayRecord.date"></span>
+                                <span class="text-xs text-gray-400" x-text="getDayName(dayRecord.date)"></span>
+                            </div>
+
+                            <div class="p-5">
+                                <div class="flex flex-wrap gap-2 mb-4" x-show="dayRecord.habits.length > 0">
+                                    <template x-for="h in dayRecord.habits">
+                                        <span class="text-xs font-medium px-2.5 py-1 bg-indigo-50 text-indigo-600 rounded-md border border-indigo-100">
+                                            <i data-lucide="check" class="w-3 h-3 inline mr-0.5"></i> <span x-text="h"></span>
+                                        </span>
+                                    </template>
+                                </div>
+                                <div x-show="dayRecord.habits.length === 0" class="text-xs text-gray-300 italic mb-4">本日未打卡</div>
+
+                                <div class="space-y-4">
+                                    <template x-for="entry in dayRecord.entries">
+                                        <div class="pl-3 border-l-2" :class="getBorderColor(entry.moduleId)">
+                                            <div class="flex items-center gap-2 mb-1">
+                                                <span class="text-xs font-bold text-gray-500" x-text="entry.type"></span>
+                                                <span class="text-[10px] text-gray-300" x-text="entry.time"></span>
+                                            </div>
+                                            <div class="text-sm text-gray-600 leading-relaxed" x-html="renderContent(entry)"></div>
+                                        </div>
+                                    </template>
+                                    <div x-show="dayRecord.entries.length === 0" class="text-center py-2 text-gray-300 text-xs">
+                                        無文字紀錄
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+                    
+                    <div x-show="groupedHistory.length === 0" class="text-center py-12 opacity-50">
+                        <i data-lucide="book-open" class="w-12 h-12 mx-auto text-gray-300 mb-3"></i>
+                        <p class="text-gray-400">尚未開始任何紀錄</p>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+
+        <nav class="bg-white/90 backdrop-blur-md border-t border-gray-100 px-10 py-4 flex justify-between items-center z-30 absolute bottom-0 w-full sm:rounded-b-3xl">
+            <button @click="currentTab = 'home'" :class="currentTab === 'home' ? 'text-indigo-600 scale-110' : 'text-gray-300'" class="transition-all flex flex-col items-center gap-1">
+                <i data-lucide="layout-grid" class="w-6 h-6"></i>
+                <span class="text-[10px] font-medium">首頁</span>
+            </button>
+            <div class="w-px h-6 bg-gray-100"></div>
+            <button @click="currentTab = 'history'" :class="currentTab === 'history' ? 'text-indigo-600 scale-110' : 'text-gray-300'" class="transition-all flex flex-col items-center gap-1">
+                <i data-lucide="book" class="w-6 h-6"></i>
+                <span class="text-[10px] font-medium">日誌</span>
+            </button>
+        </nav>
+
+    </div>
+
+    <script>
+        function appData() {
+            return {
+                currentTab: 'home',
+                currentDateDisplay: '',
+                currentDateKey: '',
+                isPlaying: false,
+                showAddHabit: false,
+                newHabitName: '',
+
+                records: [], 
+                habitConfig: ['陰陽拳', '丹氣晨跑', '靜坐冥想'],
+
+                modules: [
+                    { id: 'morning', title: '晨間喚醒', subtitle: '開啟美好頻率', icon: 'sun', colorBg: 'bg-orange-100', colorText: 'text-orange-500', prompt: '起床感恩能活著本身都很美好。' },
+                    { id: 'energy', title: '每日五感恩', subtitle: '提升能量場', icon: 'zap', colorBg: 'bg-yellow-100', colorText: 'text-yellow-600', prompt: '列出 5 件讓你感到美好的事。' },
+                    { id: 'meal', title: '三餐感恩', subtitle: '大地的饋贈', icon: 'coffee', colorBg: 'bg-emerald-100', colorText: 'text-emerald-500', prompt: '感謝每一餐帶來的能量。' },
+                    { id: 'mind', title: '觀心修練', subtitle: '身語意覺察', icon: 'eye', colorBg: 'bg-violet-100', colorText: 'text-violet-500', prompt: '覺察當下的起心動念。' },
+                    { id: 'sleep', title: '睡前總結', subtitle: '祝福與安睡', icon: 'moon', colorBg: 'bg-indigo-100', colorText: 'text-indigo-500', prompt: '感恩今天平安度過，祝福明天的自己。' },
+                ],
+                
+                activeModule: {},
+                // 暫存區結構擴充
+                tempInput: { 
+                    general: '', 
+                    body: '', speech: '', mind: '', 
+                    breakfast: '', lunch: '', dinner: '',
+                    gratitudes: ['', '', '', '', ''] // 五感恩陣列
+                },
+
+                initApp() {
+                    const now = new Date();
+                    this.currentDateDisplay = now.toLocaleDateString('zh-TW', { month: 'long', day: 'numeric', weekday: 'long' });
+                    this.currentDateKey = now.toISOString().split('T')[0];
+                    
+                    const savedRecords = localStorage.getItem('ms_records');
+                    const savedConfig = localStorage.getItem('ms_habit_config');
+                    
+                    if(savedRecords) this.records = JSON.parse(savedRecords);
+                    if(savedConfig) this.habitConfig = JSON.parse(savedConfig);
+
+                    this.$watch('records', () => localStorage.setItem('ms_records', JSON.stringify(this.records)));
+                    this.$watch('habitConfig', () => localStorage.setItem('ms_habit_config', JSON.stringify(this.habitConfig)));
+                    
+                    this.refreshIcons();
+                },
+
+                refreshIcons() { setTimeout(() => lucide.createIcons(), 50); },
+
+                toggleMusic() {
+                    const audio = this.$refs.bgMusic;
+                    this.isPlaying ? audio.pause() : audio.play().catch(()=>alert('請先點擊畫面任意處'));
+                    this.isPlaying = !this.isPlaying;
+                    this.refreshIcons();
+                },
+
+                isHabitDone(habitName) {
+                    return this.records.some(r => r.date === this.currentDateKey && r.type === 'habit' && r.content === habitName);
+                },
+
+                toggleHabit(habitName) {
+                    if (this.isHabitDone(habitName)) {
+                        this.records = this.records.filter(r => !(r.date === this.currentDateKey && r.type === 'habit' && r.content === habitName));
+                    } else {
+                        this.records.unshift({ id: Date.now(), date: this.currentDateKey, type: 'habit', content: habitName, time: new Date().toLocaleTimeString('zh-TW', {hour:'2-digit', minute:'2-digit'}) });
+                    }
+                },
+
+                addHabitConfig() {
+                    if(this.newHabitName && !this.habitConfig.includes(this.newHabitName)) {
+                        this.habitConfig.push(this.newHabitName);
+                        this.newHabitName = '';
+                        this.showAddHabit = false;
+                    }
+                },
+
+                openModule(module) {
+                    this.activeModule = module;
+                    this.currentTab = 'detail';
+                    // 重置暫存輸入
+                    this.tempInput = { 
+                        general: '', 
+                        body: '', speech: '', mind: '', 
+                        breakfast: '', lunch: '', dinner: '',
+                        gratitudes: ['', '', '', '', '']
+                    };
+                    this.refreshIcons();
+                },
+
+                saveEntry() {
+                    let finalContent = '';
+                    const mId = this.activeModule.id;
+
+                    // 1. 觀心 (JSON)
+                    if (mId === 'mind') {
+                        if(!this.tempInput.body && !this.tempInput.speech && !this.tempInput.mind) return alert('請填寫至少一項');
+                        finalContent = JSON.stringify({ b: this.tempInput.body, s: this.tempInput.speech, m: this.tempInput.mind });
+                    } 
+                    // 2. 三餐 (JSON)
+                    else if (mId === 'meal') {
+                        if(!this.tempInput.breakfast && !this.tempInput.lunch && !this.tempInput.dinner) return alert('請至少填寫一餐');
+                        finalContent = JSON.stringify({ b: this.tempInput.breakfast, l: this.tempInput.lunch, d: this.tempInput.dinner });
+                    }
+                    // 3. 五感恩 (JSON Array)
+                    else if (mId === 'energy') {
+                        const filled = this.tempInput.gratitudes.filter(t => t.trim() !== '');
+                        if(filled.length === 0) return alert('請至少寫下一項感恩');
+                        finalContent = JSON.stringify(filled);
+                    }
+                    // 4. 通用 (String)
+                    else {
+                        if(!this.tempInput.general.trim()) return alert('請輸入內容');
+                        finalContent = this.tempInput.general;
+                    }
+
+                    this.records.unshift({
+                        id: Date.now(),
+                        date: this.currentDateKey,
+                        type: 'entry',
+                        moduleId: mId,
+                        moduleTitle: this.activeModule.title,
+                        content: finalContent,
+                        time: new Date().toLocaleTimeString('zh-TW', {hour:'2-digit', minute:'2-digit'})
+                    });
+
+                    this.currentTab = 'home';
+                    this.refreshIcons();
+                },
+
+                get groupedHistory() {
+                    const dates = [...new Set(this.records.map(r => r.date))].sort().reverse();
+                    return dates.map(date => {
+                        const dayRecords = this.records.filter(r => r.date === date);
+                        return {
+                            date: date,
+                            habits: dayRecords.filter(r => r.type === 'habit').map(r => r.content),
+                            entries: dayRecords.filter(r => r.type === 'entry').map(r => ({
+                                type: r.moduleTitle,
+                                moduleId: r.moduleId,
+                                content: r.content,
+                                time: r.time
+                            }))
+                        };
+                    });
+                },
+
+                // 核心：負責把儲存的 JSON 轉回漂亮的 HTML
+                renderContent(entry) {
+                    try {
+                        // 觀心
+                        if (entry.moduleId === 'mind') {
+                            const d = JSON.parse(entry.content);
+                            return `<div class="space-y-1">
+                                    <div class="flex gap-2"><span class="text-violet-500 font-bold text-xs bg-violet-50 px-1 rounded">身</span> <span>${d.b || '-'}</span></div>
+                                    <div class="flex gap-2"><span class="text-violet-500 font-bold text-xs bg-violet-50 px-1 rounded">語</span> <span>${d.s || '-'}</span></div>
+                                    <div class="flex gap-2"><span class="text-violet-500 font-bold text-xs bg-violet-50 px-1 rounded">意</span> <span>${d.m || '-'}</span></div>
+                                    </div>`;
+                        } 
+                        // 三餐
+                        else if (entry.moduleId === 'meal') {
+                            const d = JSON.parse(entry.content);
+                            let html = '<div class="space-y-1">';
+                            if(d.b) html += `<div class="flex gap-2"><span class="text-emerald-600 font-bold text-xs bg-emerald-50 px-1 rounded">早</span> <span>${d.b}</span></div>`;
+                            if(d.l) html += `<div class="flex gap-2"><span class="text-emerald-600 font-bold text-xs bg-emerald-50 px-1 rounded">午</span> <span>${d.l}</span></div>`;
+                            if(d.d) html += `<div class="flex gap-2"><span class="text-emerald-600 font-bold text-xs bg-emerald-50 px-1 rounded">晚</span> <span>${d.d}</span></div>`;
+                            return html + '</div>';
+                        }
+                        // 五感恩
+                        else if (entry.moduleId === 'energy') {
+                            const list = JSON.parse(entry.content);
+                            let html = '<ul class="list-decimal list-inside space-y-1">';
+                            list.forEach(item => {
+                                html += `<li>${item}</li>`;
+                            });
+                            return html + '</ul>';
+                        }
+                    } catch(e) { 
+                        // 如果解析失敗，就顯示純文字（向下相容舊資料）
+                        return entry.content; 
+                    }
+                    return entry.content;
+                },
+                
+                getDayName(dateStr) {
+                    const d = new Date(dateStr);
+                    const days = ['週日', '週一', '週二', '週三', '週四', '週五', '週六'];
+                    return days[d.getDay()];
+                },
+
+                getBorderColor(id) {
+                    const colors = { 'morning': 'border-orange-300', 'energy': 'border-yellow-400', 'meal': 'border-emerald-400', 'mind': 'border-violet-400', 'sleep': 'border-indigo-400' };
+                    return colors[id] || 'border-gray-300';
+                }
+            }
+        }
+    </script>
+</body>
+</html>
